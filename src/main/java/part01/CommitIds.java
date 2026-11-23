@@ -1,8 +1,46 @@
 package part01;
 
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public class CommitIds {
+
+    public record Commit(String id, String contributor) {
+
+    }
+
+    public static List<Commit> parseMany(String commitHistoria) {
+
+        if (commitHistoria.isEmpty()) {
+            return List.of();
+        }
+
+        String[] commits = commitHistoria.split("\n\n");
+
+        // LISTA COMMITEISTÄ STREAMIN AVULLA
+
+        return Stream.of(commits)
+                .map(textCommit -> parseOne(textCommit))
+                .toList();
+
+    }
+
+    public static Commit parseOne(String commitText) {
+        String firstLine = commitText.lines().findFirst().get();
+        String message = commitText.lines()
+                .skip(1)
+                .collect(Collectors.joining("\n"));
+
+        String[] chunks = firstLine.split(" ");
+        String id = chunks[1];
+        String contributor = chunks[3];
+        String parentId = chunks[5].replaceAll("[^a-zA-Z0-9]", "");
+
+        return new Commit(id, contributor);
+    }
 
     /**
      * Returns the commit ids from the given commit log. The format of an individual
@@ -37,7 +75,24 @@ public class CommitIds {
          *
          * Note also, that if the given commitLog is empty, you must return an empty
          * collection.
+         *
+         * Commit t4u5v6 by MSWordMishapMia (Parent: o1p2q3)
+         * Fix Code Edit - MS Word Strikes Again!
+         * Discovered someone edited code with MS Word - farewell, formatting chaos!
+         *
          */
-        return null;
+
+        if (commitLog == null || commitLog.isEmpty()) {
+            return new ArrayList<>();
+        }
+
+        Collection<String> ids = new ArrayList<>();
+
+        for (Commit commit : parseMany(commitLog)) {
+
+            ids.add(commit.id());
+        }
+
+        return ids;
     }
 }
