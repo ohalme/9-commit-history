@@ -2,11 +2,24 @@ package part02;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class Contributors {
+
+    private static final Pattern COMMIT_HEADER =
+            Pattern.compile("^\\s*Commit\\s+(\\S+)\\s+by\\s+(\\S+)\\b", Pattern.CASE_INSENSITIVE);
+
+    private static String[] parseCommitHeader(String line) {
+        Matcher matcher = COMMIT_HEADER.matcher(line);
+        if (!matcher.find()) {
+            return null;
+        }
+        return new String[] { matcher.group(1), matcher.group(2) };
+    }
 
     /**
      * Returns the contributors from the given commit log. See the previous exercise
@@ -25,23 +38,18 @@ public class Contributors {
      * @return a collection of contributor usernames from the commit log
      */
     public Collection<String> getContributors(String commitLog) {
-        // Like in the previous exercise, you need to return an instance of some class
-        // that implements the Collection interface. The choice is yours.
-        if (commitLog == null || commitLog.isEmpty()) {
+        if (commitLog == null || commitLog.trim().isEmpty()) {
             return new ArrayList<>();
         }
 
-        List<String> contributors = new ArrayList<>();
-
-        String[] lines = commitLog.split("\\R");
-
-        for (String line : lines) {
-            if (line.startsWith("Commit") || line.startsWith("commit")) {
-                contributors.add(line.split(" ")[3]);
+        Collection<String> contributors = new LinkedHashSet<>();
+        for (String line : commitLog.split("\\R")) {
+            String[] commit = parseCommitHeader(line);
+            if (commit != null) {
+                contributors.add(commit[1]);
             }
         }
-
-        return new ArrayList<>(new LinkedHashSet<>(contributors));
+        return contributors;
     }
 
     /**
@@ -65,7 +73,18 @@ public class Contributors {
      * @return a map containing the commit ids grouped by contributor
      */
     public Map<String, Collection<String>> groupCommitIdsByContributors(String commitLog) {
+        Map<String, Collection<String>> grouped = new HashMap<>();
+        if (commitLog == null || commitLog.trim().isEmpty()) {
+            return grouped;
+        }
 
-        return null;
+        for (String line : commitLog.split("\\R")) {
+            String[] commit = parseCommitHeader(line);
+            if (commit != null) {
+                grouped.computeIfAbsent(commit[1], key -> new ArrayList<>()).add(commit[0]);
+            }
+        }
+
+        return grouped;
     }
 }
